@@ -1,3 +1,4 @@
+// models/Product.js
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -12,7 +13,7 @@ import chatRoutes from './routes/chatRoutes.js';
 import Message from './models/Meassage.model.js'; // Check spelling matches your filename!
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000; // Single clean variable definition
 
 // Create HTTP server by wrapping our Express app
 const httpServer = createServer(app);
@@ -25,12 +26,22 @@ const io = new Server(httpServer, {
 });
 
 // Middleware
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://campus-market-place-frontend.vercel.app", // We will set this up shortly!
+];
+
 app.use(cors({
-  origin: "http://localhost:5173", // Your React URL
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
   credentials: true
 }));
 app.use(express.json());       
-
 
 // Connect Database
 connectDB();
@@ -40,7 +51,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/chat', chatRoutes); 
 
-// 3. Listen for real-time Socket.io connections
 // Listen for real-time Socket.io connections
 io.on('connection', (socket) => {
     console.log(`⚡ A student connected to chat: ${socket.id}`);
@@ -77,9 +87,9 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
       console.log('❌ A student disconnected from chat');
     });
-  });
+});
 
-// CRITICAL: Change app.listen to httpServer.listen so both HTTP and WebSockets work!
+// FIXED: Using httpServer instead of server, and removed duplicate PORT declaration
 httpServer.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+  console.log(`Server running on dynamic port ${PORT}`);
 });
